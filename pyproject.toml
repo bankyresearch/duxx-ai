@@ -10,6 +10,7 @@ readme = "README.md"
 license = {text = "Apache-2.0"}
 requires-python = ">=3.10"
 authors = [
+    {name = "Bankatesh Choudhary", email = "research@ichancellors.com"},
     {name = "Duxx AI Contributors"},
 ]
 keywords = ["ai", "agents", "llm", "fine-tuning", "enterprise", "orchestration", "governance"]
