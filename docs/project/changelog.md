@@ -25,10 +25,10 @@ On `main`, not yet released:
   `>=0.1.1,<0.2.0`). DuxxDB 0.5 scopes recall to the agent key, so
   `DuxxBackend` no longer lets one `agent_id` recall another's memories.
   Upgrading pulls in duxxdb 0.5.x.
-* `DuxxServerBackend`, `DuxxExporter`, `self_improving` and `debug` work
-  with the default redis-py 8 client against duxx-server 0.5.0 or later;
-  `?protocol=2` is only needed for 0.4.x servers. CI now runs these
-  against the duxx-server 0.5.0 image.
+* `DuxxServerBackend` and `DuxxExporter` are tested with the default
+  redis-py 8 client against the duxx-server 0.5.0 image in CI. Other
+  commands need duxx-server 0.5.1 for a default redis-py 8 client (0.5.0
+  hangs on nil replies); with older servers keep `?protocol=2`.
 * README examples fixed so each runs as written.
 
 ## 0.31.0 (2026-12-10)

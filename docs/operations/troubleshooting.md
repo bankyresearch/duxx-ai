@@ -129,8 +129,13 @@ packages)
 
 **`ConnectionError: ... 'list' object has no attribute 'get'`**
 :   redis-py 8 against a duxx-server 0.4.x, which doesn't answer the
-    `HELLO 3` handshake. Upgrade the server to 0.5.0 or later, or add
+    `HELLO 3` handshake. Upgrade the server to 0.5.1 or later, or add
     `/0?protocol=2` to the URL (or pass `protocol=2` to `redis.Redis`).
+
+**`TimeoutError: Timeout reading from ...` on some commands**
+:   redis-py 8 against duxx-server 0.5.0, which sends nil replies (a
+    missing prompt, run or budget) in a form RESP3 clients can't read.
+    Upgrade the server to 0.5.1, or add `/0?protocol=2` to the URL.
 
 **`ConnectionError: Could not reach duxx-server at ...`**
 :   Check the server is running, the host and port, `redis://` versus

@@ -64,9 +64,9 @@ reference is in the DuxxDB docs.
 
 !!! note "DuxxDB versions"
     The `duxxdb` extra installs duxxdb 0.5.x, which scopes recall to the
-    agent key. The server backends only need `redis`; run duxx-server 0.5.0
-    or later so that recall is scoped per agent and redis-py 8 connects
-    without extra settings. See
+    agent key. The server backends only need `redis`. Run duxx-server 0.5.0
+    or later so that recall is scoped per agent, and 0.5.1 or later to use
+    redis-py 8 without `?protocol=2` in the URL. See
     [Using DuxxDB](../guides/duxxdb.md#version-compatibility).
 
 ## A minimal end-to-end example

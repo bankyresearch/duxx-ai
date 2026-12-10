@@ -11,7 +11,7 @@ with the versions pinned today. For the big picture, read
 | Package | Pinned by Duxx AI | Tested with |
 |---|---|---|
 | `duxxdb` (embedded wheel), via `duxx-ai[duxxdb]` | `>=0.5.0,<0.6` | 0.5.0 |
-| `redis` (client for `duxx-server`), via `duxx-ai[duxxdb-server]` | `>=5.0` | redis-py 8.2 against duxx-server 0.5.0 |
+| `redis` (client for `duxx-server`), via `duxx-ai[duxxdb-server]` | `>=5.0` | redis-py 8.2 against duxx-server 0.5.0 (memory backend and exporter) |
 
 Duxx AI 0.31.0 and earlier pinned `duxxdb>=0.1.1,<0.2.0`. That pin kept
 pip on duxxdb 0.1.x, whose recall ignored the agent key.
@@ -88,8 +88,11 @@ memory.remember("Customer prefers email")
 print([e.content for e in memory.recall("contact preference", k=3)])
 ```
 
-!!! note "redis-py 8 and duxx-server 0.4.x"
-    duxx-server 0.5.0 and later answer redis-py 8's `HELLO 3` handshake, so the default client works. Against a 0.4.x server, redis-py 8 fails with `ConnectionError: Could not reach duxx-server at ...: 'list' object has no attribute 'get'`; append `/0?protocol=2` to the URL, or pass `protocol=2` when you build a `redis.Redis` client yourself.
+!!! warning "redis-py 8 needs duxx-server 0.5.1, or `?protocol=2`"
+    redis-py 8 negotiates RESP3 by default. duxx-server 0.5.1 and later handle that fully. With an earlier server, append `/0?protocol=2` to the URL, or pass `protocol=2` when you build a `redis.Redis` client yourself:
+
+    - 0.4.x fails the handshake: `ConnectionError: Could not reach duxx-server at ...: 'list' object has no attribute 'get'`.
+    - 0.5.0 connects, but any command that replies nil (for example `PROMPT.GET` for a missing prompt) hangs until the socket timeout with `TimeoutError: Timeout reading from ...`. `DuxxServerBackend` and `DuxxExporter` don't send such commands; `self_improving`, `debug` and your own `execute_command` calls can.
 
 
 | Duxx AI call | RESP command sent |
@@ -187,7 +190,8 @@ in the [RESP surface reference](https://duxxdb.readthedocs.io/en/latest/surfaces
 |---|---|
 | `ImportError: DuxxBackend requires the 'duxxdb' package` | `pip install "duxx-ai[duxxdb]"`. |
 | `ImportError: ... requires the 'redis' package` | `pip install "duxx-ai[duxxdb-server]"`. |
-| `ConnectionError: ... 'list' object has no attribute 'get'` | redis-py 8 against a duxx-server 0.4.x, which doesn't answer `HELLO 3`. Upgrade the server to 0.5.0, or add `/0?protocol=2` to the URL. |
+| `ConnectionError: ... 'list' object has no attribute 'get'` | redis-py 8 against a duxx-server 0.4.x, which doesn't answer `HELLO 3`. Upgrade the server, or add `/0?protocol=2` to the URL. |
+| `TimeoutError: Timeout reading from ...` on some commands | redis-py 8 against duxx-server 0.5.0, which sends nil replies in a form RESP3 clients can't read. Upgrade the server to 0.5.1, or add `/0?protocol=2` to the URL. |
 | `ConnectionError: Could not reach duxx-server at ...` | Server not running, wrong host/port, TLS mismatch (`redis://` vs `rediss://`) or wrong token. |
 | `ValueError: embedding has dim ...` | Your embedder's output length differs from `dim`. |
 | Recalled entries have the wrong `memory_type` after restart | Expected: tier metadata is not persisted (see above). |

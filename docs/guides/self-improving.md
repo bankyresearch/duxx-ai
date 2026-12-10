@@ -100,6 +100,7 @@ A version tagged `prod` must exist before the first `run()`; otherwise
 ```python
 import redis
 
+# With redis-py 8 and a duxx-server older than 0.5.1, also pass protocol=2.
 client = redis.Redis(host="localhost", port=6379, decode_responses=True)
 # If the server was started with a token:
 # client = redis.Redis(host="localhost", port=6379, password="<token>",

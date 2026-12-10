@@ -37,6 +37,7 @@ takes a dict of arguments.
 import redis
 from duxx_ai.debug import CapturingChat, CapturingTool
 
+# With redis-py 8 and a duxx-server older than 0.5.1, also pass protocol=2.
 client = redis.Redis(host="localhost", port=6379, decode_responses=True)
 
 
