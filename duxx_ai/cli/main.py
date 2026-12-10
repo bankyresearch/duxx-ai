@@ -12,11 +12,13 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 
+import duxx_ai
+
 console = Console()
 
 
 @click.group()
-@click.version_option(version="0.1.0", prog_name="duxx_ai")
+@click.version_option(version=duxx_ai.__version__, prog_name="duxx_ai")
 def cli() -> None:
     """Duxx AI — Enterprise Agentic SDK"""
     pass
