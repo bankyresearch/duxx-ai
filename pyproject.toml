@@ -75,7 +75,7 @@ duxx-ai = "duxx_ai.cli.main:cli"
 
 [project.urls]
 Homepage = "https://github.com/bankyresearch/duxx-ai"
-Documentation = "https://duxxai.com/docs"
+Documentation = "https://duxx-ai.readthedocs.io/"
 Repository = "https://github.com/bankyresearch/duxx-ai"
 
 [tool.setuptools.packages.find]
