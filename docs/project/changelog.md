@@ -29,7 +29,17 @@ On `main`, not yet released:
   redis-py 8 client against the duxx-server 0.5.0 image in CI. Other
   commands need duxx-server 0.5.1 for a default redis-py 8 client (0.5.0
   hangs on nil replies); with older servers keep `?protocol=2`.
-* README examples fixed so each runs as written.
+* **`duxx_ai.debug` works against a real duxx-server.** `CapturingChat`
+  and `CapturingTool` sent the invocation kind as a plain string, which
+  `REPLAY.CAPTURE` rejects, so nothing was captured (with
+  `drop_on_capture_error=True` only a warning was logged).
+  `TraceReplayer.diff()` read field names the server doesn't send, so its
+  steps were always empty. Both now use DuxxDB's format;
+  `CapturedInvocation.kind` still reports `"llm_call"` and
+  `"tool_call:<name>"`.
+* README examples fixed so each runs as written (none did: wrong imports,
+  keyword arguments and undefined names). A new test runs every README
+  Python block offline with a stubbed provider.
 
 ## 0.31.0 (2026-12-10)
 

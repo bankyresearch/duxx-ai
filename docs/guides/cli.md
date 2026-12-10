@@ -23,10 +23,9 @@ Commands:
 
 Every command accepts `--help`.
 
-!!! note "Version flag"
-    `duxx-ai --version` prints `duxx_ai, version 0.1.0` because the version
-    is hard-coded in the CLI. Use `duxx-ai info` to see the installed package
-    version.
+`duxx-ai --version` prints the installed package version, for example
+`duxx_ai, version 0.31.0`. (Releases before 0.31.0 printed a hard-coded
+`0.1.0`; `duxx-ai info` shows the real version on any release.)
 
 ## `duxx-ai info`
 

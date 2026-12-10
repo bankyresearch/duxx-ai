@@ -90,9 +90,9 @@ package has no exports, import from the module.
 | `duxx_ai.rl` | Nothing; use the submodules. |
 | `duxx_ai.tools` | Nothing; use the submodules. |
 
-!!! note "README examples that do not match the package exports"
-    Some examples in the project README import names from packages that
-    do not export them, for example
+!!! note "Imports from older examples"
+    Older examples (including the project README before it was corrected)
+    import names from packages that do not export them, for example
     `from duxx_ai.governance import GuardrailChain, RBACManager`,
     `from duxx_ai.orchestration import Graph`,
     `from duxx_ai.router import AdaptiveRouter` and

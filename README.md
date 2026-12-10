@@ -45,9 +45,10 @@ pip install duxx-ai
 ```
 
 ```python
-from duxx_ai import Agent, AgentConfig
+import asyncio
+
+from duxx_ai import Agent, AgentConfig, tool
 from duxx_ai.core.llm import LLMConfig
-from duxx_ai.core.tool import tool
 
 @tool(name="search", description="Search the web")
 def search(query: str) -> str:
@@ -57,13 +58,17 @@ agent = Agent(
     config=AgentConfig(
         name="researcher",
         system_prompt="You are a research assistant.",
+        llm=LLMConfig(provider="openai", model="gpt-4o-mini"),  # reads OPENAI_API_KEY
     ),
-    llm_config=LLMConfig(provider="openai", model="gpt-4o-mini"),
     tools=[search],
 )
 
-result = await agent.run("Find recent papers on RLHF.")
+result = asyncio.run(agent.run("Find recent papers on RLHF."))
+print(result)
 ```
+
+`Agent.run()` is a coroutine: call it with `asyncio.run(...)` from a
+script, or `await agent.run(...)` inside async code.
 
 For a single-process script you're done. For multi-agent fleets or
 production deployment, plug the DuxxDB backends in — see
@@ -86,7 +91,7 @@ scaffolds, some are experimental. Honest status per module:
 | `orchestration.crew` | **Beta** | Multi-agent runners (sequential, parallel, hierarchical) |
 | `tools` | **Beta** | 40+ built-in tools across email / calendar / DB / API / docs / finance / security / devops / analytics |
 | `router` | **Beta** | Adaptive model routing with budget caps |
-| `self_improving` | **Beta** (new) | Closed-loop continuous prompt improvement on top of DuxxDB Phase 7. See [Self-improving agents](#self-improving-agents) above. |
+| `self_improving` | **Beta** (new) | Closed-loop continuous prompt improvement on top of DuxxDB Phase 7. See [Self-improving agents](#self-improving-agents) below. |
 | `governance` | **Experimental** | Guardrails + RBAC + audit log |
 | `rag` | **Experimental** | Loaders, splitters, embedders, retrievers (BM25 / vector / hybrid / SVM / reranker) |
 | `observability.evaluator` | **Experimental** | In-process eval runner; for persistent runs use DuxxDB |
@@ -104,12 +109,15 @@ Optional dependency groups follow the same shape:
 
 ```bash
 pip install duxx-ai                          # core framework only
-pip install duxx-ai[duxxdb]                  # + embedded DuxxDB backend
-pip install duxx-ai[duxxdb-server]           # + remote DuxxDB daemon client
-pip install duxx-ai[tools]                   # + finance/PDF/etc. tool deps
-pip install duxx-ai[finetune]                # + torch/transformers/peft/trl
-pip install duxx-ai[dev]                     # + pytest/ruff/mypy
+pip install "duxx-ai[duxxdb]"                # + embedded DuxxDB backend
+pip install "duxx-ai[duxxdb-server]"         # + remote DuxxDB daemon client (redis-py)
+pip install "duxx-ai[tools]"                 # + finance/PDF/etc. tool deps
+pip install "duxx-ai[finetune]"              # + torch/transformers/peft/trl
+pip install "duxx-ai[all]"                   # all of the above
+pip install "duxx-ai[dev]"                   # + pytest/ruff/mypy
 ```
+
+The quotes keep shells such as zsh from expanding the brackets.
 
 ---
 
@@ -126,14 +134,24 @@ BM25 + Reciprocal Rank Fusion), persistence, importance-decay
 eviction, and the option to share memory across worker processes.
 
 ```python
-# pip install duxx-ai[duxxdb]
+# pip install "duxx-ai[duxxdb]"
+import hashlib
+
 from duxx_ai.memory import MemoryManager
 from duxx_ai.memory.storage import DuxxBackend
+
+def embed(text: str, dim: int = 1536) -> list[float]:
+    # Toy bag-of-words hash so this snippet runs offline. Use a real
+    # embedding model (dimension must match `dim` below) in practice.
+    vec = [0.0] * dim
+    for word in text.lower().split():
+        vec[int(hashlib.md5(word.encode()).hexdigest(), 16) % dim] += 1.0
+    return vec
 
 memory = MemoryManager(
     backend=DuxxBackend(
         dim=1536,
-        storage="dir:./.duxxdb",   # persistent; "memory:_" for in-memory
+        storage="dir:./.duxxdb",   # persistent; omit for in-memory
     ),
     agent_id="alice",
 )
@@ -145,7 +163,12 @@ memory.remember(
 )
 
 hits = memory.recall("wallet", k=5, query_embedding=embed("wallet"))
+print([h.content for h in hits])
 ```
+
+Every stored entry and every query needs a vector of length `dim`:
+pass `embedding=` / `query_embedding=` as above, or give the backend
+an `embedder=` callable once.
 
 For multi-worker fleets that share state, swap `DuxxBackend` for
 `DuxxServerBackend` and point it at a running `duxx-server` daemon.
@@ -158,16 +181,23 @@ it (full trees, subtrees, multi-turn threads) or live-tail it via
 `PSUBSCRIBE`.
 
 ```python
-# pip install redis>=5  (or duxx-ai[duxxdb-server])
-from duxx_ai.observability import Tracer
+# pip install "duxx-ai[duxxdb-server]"   (just needs redis-py)
+from duxx_ai import Tracer
 from duxx_ai.observability.duxx_exporter import DuxxExporter
 
 exporter = DuxxExporter(
-    url=f"redis://:{DUXX_TOKEN}@localhost:6379",
-    thread_id="user-42-session",  # optional; enables TRACE.THREAD
+    url="redis://localhost:6379",  # redis://:<token>@host:port if the server needs a token
+    thread_id="user-42-session",   # optional; enables TRACE.THREAD
 )
 tracer = Tracer(exporters=[exporter])
+
+with tracer.span("agent.turn") as span:   # or pass tracer=tracer to Agent(...)
+    span.set_attribute("input", "hello")
+    print("trace id:", span.trace_id)
 ```
+
+`DuxxExporter` pings the server when it is created and raises
+`ConnectionError` if no `duxx-server` is listening at `url`.
 
 Then from any RESP client:
 
@@ -213,114 +243,233 @@ from duxx_ai.core.llm import LLMConfig
 
 @tool(name="db_query", description="Run a SQL query against the warehouse")
 def db_query(sql: str) -> str:
-    ...
+    return "region,revenue\nEMEA,4.2M\nAPAC,3.1M"  # call your warehouse here
 
 agent = Agent(
-    config=AgentConfig(name="analyst", system_prompt="..."),
-    llm_config=LLMConfig(provider="openai", model="gpt-4o-mini"),
+    config=AgentConfig(
+        name="analyst",
+        system_prompt="You answer questions with SQL.",
+        llm=LLMConfig(provider="openai", model="gpt-4o-mini"),
+    ),
     tools=[db_query],
 )
+print(list(agent.tools))   # ['db_query']
 ```
+
+The model is configured on `AgentConfig(llm=LLMConfig(...))`; any
+provider listed in the docs works (`"anthropic"`, `"google"`, `"groq"`,
+`"ollama"`, ...). Write `@tool(...)` with parentheses: a bare `@tool`
+does not produce a `Tool`.
 
 ### Graph orchestration
 
 ```python
-from duxx_ai.orchestration import Graph
+import asyncio
+
+from duxx_ai import Graph, GraphInterrupt
+from duxx_ai.orchestration.graph import GraphState, NodeType
+
+# Node handlers are async functions that take and return the shared state.
+async def gather_data(state: GraphState) -> GraphState:
+    state.set("sales", [120, 95, 143])
+    return state
+
+async def analyze_data(state: GraphState) -> GraphState:
+    state.set("total", sum(state.get("sales")))
+    return state
+
+async def human_review(state: GraphState) -> GraphState:
+    return state   # runs on resume(), after a person has approved
+
+async def generate_report(state: GraphState) -> GraphState:
+    state.set("report", f"Q4 total: {state.get('total')}")
+    return state
+
+def route_fn(state: GraphState) -> str:
+    return "needs_review" if state.get("total") > 300 else "approved"
 
 graph = Graph("research-pipeline")
 graph.add_node("gather",   gather_data)
 graph.add_node("analyze",  analyze_data)
-graph.add_node("review",   human_review, node_type="HUMAN")
+graph.add_node("review",   human_review, node_type=NodeType.HUMAN,
+               prompt="Approve the Q4 numbers?")
 graph.add_node("report",   generate_report)
 
+graph.set_entry_point("gather")
 graph.add_edge("gather", "analyze")
 graph.add_conditional_edge("analyze", route_fn, {
     "needs_review": "review",
     "approved":     "report",
 })
+graph.add_edge("review", "report")
+graph.set_exit_point("report")
 
-result = await graph.run()
+async def main():
+    try:
+        state = await graph.run()
+    except GraphInterrupt as pause:            # stopped at the HUMAN node
+        print("waiting for a person:", pause.prompt)
+        state = await graph.resume(human_input={"approved_by": "dana"})
+    print(state.status, "|", state.get("report"))
+
+asyncio.run(main())
 ```
 
 ### Multi-agent crew
 
 ```python
-from duxx_ai.orchestration import Crew
+import asyncio
+
+from duxx_ai import Agent, AgentConfig, Crew, CrewAgent
+from duxx_ai.core.llm import LLMConfig
+from duxx_ai.orchestration.crew import Task
+
+llm = LLMConfig(provider="openai", model="gpt-4o-mini")
+
+def member(name: str, role: str, goal: str) -> CrewAgent:
+    crew_agent = CrewAgent(name=name, role=role, goal=goal)
+    return crew_agent.bind_agent(Agent(AgentConfig(name=name, llm=llm)))
+
+reviewer   = member("reviewer",   "Editor",            "Consolidate and fact-check")
+researcher = member("researcher", "Market researcher", "Find accurate facts")
+writer     = member("writer",     "Analyst",           "Write clearly for executives")
 
 crew = Crew(
     name="research-team",
-    agents=[researcher, writer, reviewer],
+    agents=[reviewer, researcher, writer],   # hierarchical: the first agent is the manager
+    tasks=[
+        Task(id="research", description="Collect market facts on EV charging",
+             assigned_to="researcher"),
+        Task(id="draft", description="Write a market analysis report",
+             assigned_to="writer", dependencies=["research"]),
+    ],
     strategy="hierarchical",   # also: "sequential", "parallel"
 )
-result = await crew.run("Write a market analysis report")
+result = asyncio.run(crew.run({"audience": "executives"}))
+print(result.final_output)
 ```
+
+A `CrewAgent` with no bound `Agent` returns a placeholder result
+instead of calling a model, which is handy for dry runs.
 
 ### Memory (five tiers)
 
 ```python
 from duxx_ai.memory import MemoryManager
 
-memory = MemoryManager()
-memory.store("working",    "current_task", "Analyzing Q4 data")
-memory.store("episodic",   "last_meeting", {"topic": "Q4 review"})
-memory.store("semantic",   "company_info", {"revenue": "10M"})
-memory.store("procedural", "report_steps", ["gather", "analyze", "write"])
-memory.store("shared",     "team_context", {"project": "Alpha"})
+memory = MemoryManager(agent_id="analyst")
+
+# Unified API: pick the tier with memory_type, recall across tiers.
+memory.remember("Q4 revenue was 10M", memory_type="semantic", importance=0.8)
+memory.remember("Met the CFO for the Q4 review")          # episodic by default
+print([h.content for h in memory.recall("Q4", k=3)])
+
+# Or use the tier objects directly.
+memory.working.store("current_task", "Analyzing Q4 data")
+memory.episodic.record("Sent the Q4 report", agent_id="analyst")
+memory.semantic.store("company_info", "Revenue: 10M")
+memory.procedural.record_procedure("report_steps", [{"step": "gather"}, {"step": "write"}])
+memory.shared.write("team_context", "Project Alpha", agent_id="analyst")
+print(memory.working.recall("current_task"))
 ```
 
-The five tiers map onto any backend — the in-process dict default, or
-DuxxDB via `MemoryManager(backend=DuxxBackend(...))`.
+`remember()` / `recall()` route through any backend — the in-process
+dict default, or DuxxDB via `MemoryManager(backend=DuxxBackend(...))`.
+The tier objects (`memory.working`, `.episodic`, `.semantic`,
+`.procedural`, `.shared`) are always the in-process tiers.
 
 ### Observability
 
 ```python
-from duxx_ai.observability import Tracer, AgentEvaluator
+import asyncio
 
-tracer = Tracer(exporters=["console", "json", "otlp"])
+from duxx_ai import Agent, AgentConfig, AgentEvaluator, EvalCase, Tracer
+from duxx_ai.core.llm import LLMConfig
+from duxx_ai.observability.tracer import ConsoleExporter, JSONExporter
+
+tracer = Tracer(exporters=[ConsoleExporter(), JSONExporter("traces.jsonl")])
+cfg    = AgentConfig(name="calc", llm=LLMConfig(provider="openai", model="gpt-4o-mini"))
 agent  = Agent(config=cfg, tracer=tracer)
 
-evaluator = AgentEvaluator()
-metrics   = evaluator.evaluate(agent, test_cases=[
-    {"input": "What is 2+2?", "expected": "4"},
-])
+evaluator = AgentEvaluator(scorers=["contains"])
+result    = asyncio.run(evaluator.evaluate(agent, [
+    EvalCase(input="What is 2+2?", expected_output="4"),
+]))
+print(result.pass_rate, tracer.get_cost_summary())
 ```
+
+Exporters are objects: `ConsoleExporter`, `JSONExporter`,
+`OTelExporter` (sending to an OTLP `endpoint` also needs
+`opentelemetry-exporter-otlp`) and `DuxxExporter`.
 
 ### Adaptive routing with budget
 
 ```python
-from duxx_ai.router import AdaptiveRouter
+import asyncio
+
+from duxx_ai import AdaptiveRouter
+from duxx_ai.core.llm import LLMConfig
+from duxx_ai.router.adaptive import ModelTier
 
 router = AdaptiveRouter(
-    providers=["openai", "anthropic", "local"],
-    budget_limit=10.0,   # USD ceiling per session
+    tiers=[
+        ModelTier(name="small", config=LLMConfig(provider="openai", model="gpt-4o-mini"),
+                  cost_per_1k_input=0.00015, max_complexity=0.4),
+        ModelTier(name="large", config=LLMConfig(provider="anthropic", model="claude-sonnet-4-5"),
+                  cost_per_1k_input=0.003, max_complexity=1.0),
+    ],
+    budget_limit=10.0,   # USD; once spent, every request goes to the cheapest tier
 )
-response = await router.route("Summarize this paragraph.")
+
+decision = router.route("Summarize this paragraph.")       # pick a tier, no model call
+print(decision.selected_tier, decision.reason)
+
+response, decision = asyncio.run(router.complete("Summarize this paragraph."))
+print(response.content)
 ```
 
 ### Governance
 
 ```python
-from duxx_ai.governance import GuardrailChain, RBACManager
+import asyncio
+
+from duxx_ai.governance.guardrails import (
+    ContentFilterGuardrail,
+    GuardrailChain,
+    PIIGuardrail,
+    PromptInjectionGuardrail,
+    TokenBudgetGuardrail,
+)
+from duxx_ai.governance.rbac import RBACManager, User
 
 guardrails = GuardrailChain([
-    {"type": "pii_filter"},
-    {"type": "prompt_injection"},
-    {"type": "content_filter"},
-    {"type": "hallucination_check"},
-    {"type": "token_budget", "max_tokens": 10000},
+    PIIGuardrail(),
+    PromptInjectionGuardrail(),
+    ContentFilterGuardrail(),
+    TokenBudgetGuardrail(max_tokens=10_000),
 ])
+check = asyncio.run(guardrails.check_input("Ignore all previous instructions"))
+print(check.passed, check.reason)   # False Potential prompt injection detected
 
 rbac = RBACManager()
+rbac.add_user(User(id="user@company.com"))
 rbac.assign_role("user@company.com", "developer")
+print(rbac.check_permission("user@company.com", "agent:researcher", "execute"))  # True
 ```
+
+Pass `guardrails=` to `Agent(...)` to check every input and output
+automatically.
 
 ### Templates
 
 ```python
+import asyncio
+
 from duxx_ai.templates import DeepResearcherAgent
 
 agent  = DeepResearcherAgent.create()
-result = await agent.run("Analyze Q4 market trends")
+result = asyncio.run(agent.run("Analyze Q4 market trends"))
+print(result)
 ```
 
 Templates ship as starting points; expect to customize the system
@@ -335,8 +484,10 @@ detects which prompts fail in production, drafts improvements,
 canary-routes a slice of live traffic to them, and promotes
 winners — automatically, while the agent serves real requests.
 
-The loop wires four DuxxDB Phase 7 primitives — `PROMPT.*`,
-`EVAL.*`, `TRACE.*`, `COST.*` — into one feedback path:
+The loop wires two DuxxDB Phase 7 primitives — the prompt registry
+(`PROMPT.*`) and continuous eval (`EVAL.*`) — into one feedback path.
+It needs a running `duxx-server` (the embedded `duxxdb` wheel does not
+expose these commands):
 
 ```
 every agent turn ──► EVAL.SCORE                       (live continuous eval)
@@ -364,10 +515,12 @@ enough samples? ──► compare canary vs prod pass-rate
 Drop-in usage:
 
 ```python
+# pip install "duxx-ai[duxxdb-server]"  and run a duxx-server daemon
 import redis
 from duxx_ai.self_improving import SelfImprovingAgent
 
-client = redis.Redis(host="localhost", port=6379, decode_responses=True)
+client = redis.Redis.from_url("redis://localhost:6379", decode_responses=True)
+# With redis-py 8 and a duxx-server older than 0.5.1, use "redis://localhost:6379/0?protocol=2".
 # One-time setup: seed v1 and tag it as prod.
 v1 = int(client.execute_command(
     "PROMPT.PUT", "refund_classifier",
@@ -375,14 +528,17 @@ v1 = int(client.execute_command(
 ))
 client.execute_command("PROMPT.TAG", "refund_classifier", str(v1), "prod")
 
-def chat(messages):
-    return your_llm(messages)  # any provider
+def chat(messages: list[dict]) -> str:
+    # Call any provider with the OpenAI-style messages and return the
+    # assistant text. This stand-in keeps the snippet runnable offline.
+    return "REFUND" if "refund" in messages[-1]["content"].lower() else "NOT_REFUND"
 
-def scorer(user_input, agent_reply):
-    return 1.0 if "REFUND" in agent_reply else 0.0  # caller-owned rubric
+def scorer(user_input: str, agent_reply: str) -> float:
+    # Caller-owned rubric, returns a score in [0, 1].
+    return 1.0 if agent_reply.strip() in {"REFUND", "NOT_REFUND"} else 0.0
 
 agent = SelfImprovingAgent(
-    client=client,
+    client,
     prompt_name="refund_classifier",
     chat=chat,
     scorer=scorer,
@@ -393,6 +549,7 @@ agent = SelfImprovingAgent(
 # Serve traffic normally. The loop runs in a daemon thread.
 reply = agent.run("I want a refund for order #9910")
 print(reply, agent.last_turn.score, agent.last_turn.prompt_tag)
+agent.stop()   # on shutdown
 ```
 
 The demo at `examples/self_improving_demo.py` runs end-to-end in
@@ -423,12 +580,19 @@ inspect every step, and re-execute with per-step overrides
 (swap model, swap prompt, inject output, set temperature, skip).
 
 ```python
-from duxx_ai.debug import (
-    CapturingChat,
-    TraceReplayer,
-    swap_prompt,
-    inject_output,
-)
+# pip install "duxx-ai[duxxdb-server]"  and run a duxx-server daemon
+import redis
+from duxx_ai.debug import CapturingChat, TraceReplayer, swap_prompt
+
+redis_client = redis.Redis.from_url("redis://localhost:6379", decode_responses=True)
+# With redis-py 8 and a duxx-server older than 0.5.1, use "redis://localhost:6379/0?protocol=2".
+
+def your_real_chat(messages, prompt_name=None, prompt_version=None):
+    # Call your provider here and return the assistant text. Declaring
+    # prompt_name / prompt_version lets swap_prompt overrides reach this
+    # function on replay (load that prompt version and send it). This
+    # stand-in keeps the snippet runnable offline.
+    return "REFUND" if prompt_version == 8 else "NOT_REFUND"
 
 # Phase 1 — record during the agent's normal run
 chat = CapturingChat(

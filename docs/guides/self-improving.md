@@ -43,8 +43,7 @@ live on the server.
 | `EVAL.CLUSTER_FAILURES run_id score_threshold sim_threshold max_clusters` | `ImprovementLoop` | Every tick while no canary is active |
 
 The loop does not use the `TRACE.*` or `COST.*` commands. (The module
-docstring and the project README mention them; the code does not send
-them.)
+docstring mentions them; the code does not send them.)
 
 ## How a turn and a tick work
 

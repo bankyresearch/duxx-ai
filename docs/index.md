@@ -35,8 +35,8 @@ Next: [Install](getting-started/installation.md), then the
 API key).
 
 !!! info "Project status"
-    Duxx AI is **alpha** software. Version 0.31.0 (GitHub `main`) is
-    documented here; PyPI currently has 0.30.0. Modules are marked Stable,
+    Duxx AI is **alpha** software. Version 0.31.0 and the unreleased fixes
+    on GitHub `main` are documented here. Modules are marked Stable,
     Beta or Experimental; check [Module status](concepts/module-status.md)
     before you depend on one.
 

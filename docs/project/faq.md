@@ -74,10 +74,11 @@ server and connect with `pip install "duxx-ai[duxxdb-server]"`.
 
 ## Using the API
 
-### An import from the README fails. Why?
+### An import from an older example fails. Why?
 
-Some README snippets import names from a package that does not
-re-export them, for example `from duxx_ai.governance import GuardrailChain`.
+Some older snippets (including README examples from before they were
+corrected) import names from a package that does not re-export them, for
+example `from duxx_ai.governance import GuardrailChain`.
 Import from the submodule instead
 (`from duxx_ai.governance.guardrails import GuardrailChain`). The
 [API reference overview](../reference/index.md) lists the imports that

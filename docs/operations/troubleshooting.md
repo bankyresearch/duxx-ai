@@ -175,7 +175,8 @@ packages)
     [Command-line interface](../guides/cli.md#duxx-ai-tools-list-d-domain).
 
 **`duxx-ai --version` prints 0.1.0**
-:   Hard-coded in the CLI. `duxx-ai info` shows the installed version.
+:   Fixed in 0.31.0; before that the version was hard-coded in the CLI.
+    Upgrade, or use `duxx-ai info`, which shows the installed version.
 
 **Garbled characters or `UnicodeEncodeError` in a Windows console**
 :   Set `PYTHONIOENCODING=utf-8` (PowerShell: `$env:PYTHONIOENCODING = "utf-8"`).
