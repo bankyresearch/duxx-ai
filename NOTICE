@@ -1,0 +1,34 @@
+Duxx AI (Part of the Duxx Stack)
+Copyright 2026 Bankatesh Choudhary / iChancellor's AI
+
+This product includes software developed as part of the Duxx AI project
+(https://github.com/bankyresearch/duxx-ai), created by Bankatesh Choudhary
+and iChancellor's AI, powering DxVerb and Gaelxe (https://gaelxe.com).
+
+Licensed under the Apache License, Version 2.0 (the "License"); you may not
+use this software except in compliance with the License. See LICENSE for full
+terms.
+
+ATTRIBUTION REQUIREMENT (Apache License 2.0, Section 4(d)):
+Any redistribution of this software or derivative works thereof—whether in
+source or binary form, including commercial business deployments—must retain
+this NOTICE file and preserve the attribution credit above in accompanying
+documentation, legal notices, or credits displays.
+
+Recommended commercial / product attribution:
+  "Powered by Duxx AI & DuxxDB (The Duxx Stack) — Bankatesh Choudhary / iChancellor's AI"
+
+For commercial enterprise licensing (DxVerb managed PaaS, hosted fine-tuning,
+multi-tenant governance, Duxx Kavach, custom vertical agents, and SLAs), see
+LICENSING.md or contact: research@ichancellors.com
+
+----------------------------------------------------------------------
+Key Third-Party Open-Source Dependencies:
+  * Pydantic (https://docs.pydantic.dev) — MIT
+  * OpenTelemetry Python (https://opentelemetry.io) — Apache-2.0
+  * HTTPX (https://www.python-httpx.org) — BSD-3-Clause
+  * tiktoken (https://github.com/openai/tiktoken) — MIT
+  * DuxxDB (https://github.com/bankyresearch/duxxdb) — Apache-2.0
+
+Each third-party component is licensed under its own terms; see its respective
+repository for full license and copyright notices.

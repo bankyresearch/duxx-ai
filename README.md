@@ -603,10 +603,17 @@ DuxxDB roadmap (the engine half): [DuxxDB/docs/ROADMAP.md](https://github.com/ba
 
 ---
 
-## License
+## License & Attribution
 
-Apache 2.0. See [LICENSE](LICENSE).
+**[Apache License 2.0](LICENSE)** — every module in this Python SDK and every
+crate in the single-node **[DuxxDB](https://github.com/bankyresearch/duxxdb)**
+engine is permissively licensed under Apache 2.0.
 
-DuxxDB is also Apache 2.0. There is no "open core" tier in either
-project — the same license applies to every module in this repo and
-every crate in the engine.
+* **Mandatory Credit (Apache 2.0 §4(d)):** Redistributions and commercial
+  deployments must preserve **[NOTICE](NOTICE)** crediting **Bankatesh Choudhary /
+  iChancellor's AI** (Duxx Stack — DxVerb & Gaelxe).
+* **Trademarks:** Brand usage is governed by **[TRADEMARK.md](TRADEMARK.md)**.
+* **Open-Core & Commercial Enterprise:** Managed cloud multi-tenancy, Raft HA,
+  BYOC/Sovereign deployments, and enterprise governance are licensed commercially
+  through **DuxxDB Cloud** (BUSL-1.1) and **DxVerb**; see
+  **[LICENSING.md](LICENSING.md)** or contact `research@ichancellors.com`.
