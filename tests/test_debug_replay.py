@@ -30,6 +30,7 @@ import pytest
 
 from duxx_ai.debug import (
     CapturingChat,
+    CapturingTool,
     TraceReplayer,
     inject_output,
     skip,
@@ -44,7 +45,7 @@ from duxx_ai.debug import (
 @dataclass
 class _Invocation:
     idx: int
-    kind: str
+    kind: Any  # tagged object, as duxx-server stores it: {"kind": "llm_call"}
     span_id: str = ""
     model: str | None = None
     prompt_name: str | None = None
@@ -106,10 +107,18 @@ class FakeReplayClient:
         if cmd == "REPLAY.CAPTURE":
             trace_id, inv_json = a[0], a[1]
             payload = json.loads(inv_json)
+            kind = payload.get("kind")
+            if not isinstance(kind, dict) or "kind" not in kind:
+                # duxx-server's InvocationKind is an internally tagged
+                # enum and rejects a bare string the same way.
+                raise RuntimeError(
+                    f"invocation_json: invalid type: {kind!r}, "
+                    "expected internally tagged enum InvocationKind"
+                )
             session = self.sessions.setdefault(trace_id, [])
             invocation = _Invocation(
                 idx=len(session),
-                kind=payload.get("kind", "llm_call"),
+                kind=kind,
                 span_id=payload.get("span_id", ""),
                 model=payload.get("model"),
                 prompt_name=payload.get("prompt_name"),
@@ -247,7 +256,7 @@ class FakeReplayClient:
             source, run_id = a[0], a[1]
             run = self.runs[run_id]
             session = self.sessions[source]
-            per_step = []
+            invocation_diffs = []
             differing = 0
             for inv in session:
                 replayed = run.outputs.get(inv.idx)
@@ -259,11 +268,12 @@ class FakeReplayClient:
                 differs = replayed != original
                 if differs:
                     differing += 1
-                per_step.append(
+                invocation_diffs.append(
                     {
                         "idx": inv.idx,
+                        "kind": inv.kind,
                         "original_output": original,
-                        "replayed_output": replayed,
+                        "replay_output": replayed,
                         "differs": differs,
                     }
                 )
@@ -271,7 +281,7 @@ class FakeReplayClient:
                 {
                     "source_trace_id": source,
                     "replay_run_id": run_id,
-                    "per_step": per_step,
+                    "invocation_diffs": invocation_diffs,
                     "differing_count": differing,
                 }
             )
@@ -353,6 +363,27 @@ def test_capturing_chat_records_failures_and_reraises(client: FakeReplayClient):
     assert captured[0].output is None
     assert captured[0].metadata["error"] is True
     assert captured[0].metadata["error_class"] == "RuntimeError"
+
+
+def test_capture_sends_tagged_kind_and_replayer_decodes_it(client: FakeReplayClient):
+    """duxx-server's InvocationKind is a tagged enum: a bare string is rejected."""
+    chat = CapturingChat(base=lambda _m: "ok", client=client, trace_id="t-kind")
+    tool = CapturingTool(
+        base=lambda _a: {"city": "Berlin"},
+        client=client,
+        trace_id="t-kind",
+        tool_name="lookup_city",
+    )
+    chat([{"role": "user", "content": "hi"}])
+    tool({"order_id": "9910"})
+
+    stored = [inv.kind for inv in client.sessions["t-kind"]]
+    assert stored == [
+        {"kind": "llm_call"},
+        {"kind": "tool_call", "tool": "lookup_city"},
+    ]
+    kinds = [inv.kind for inv in TraceReplayer(client, "t-kind").invocations]
+    assert kinds == ["llm_call", "tool_call:lookup_city"]
 
 
 def test_replayer_lists_invocations(client: FakeReplayClient, captured: str):

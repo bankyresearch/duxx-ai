@@ -374,12 +374,16 @@ class TraceReplayer:
         )
         decoded = _decode(raw)
         steps = []
-        for s in decoded.get("per_step", []):
+        # duxx-server sends ``invocation_diffs`` rows with a
+        # ``replay_output`` field; ``per_step`` / ``replayed_output``
+        # are accepted for older fakes and fixtures.
+        rows = decoded.get("invocation_diffs", decoded.get("per_step", []))
+        for s in rows:
             steps.append(
                 DiffStep(
                     idx=int(s.get("idx", 0)),
                     original_output=s.get("original_output"),
-                    replayed_output=s.get("replayed_output"),
+                    replayed_output=s.get("replay_output", s.get("replayed_output")),
                     differs=bool(s.get("differs", False)),
                 )
             )
@@ -598,10 +602,28 @@ def _decode(blob) -> dict:
     return blob
 
 
+def _kind_label(kind: Any) -> str:
+    """Turn duxx-server's tagged ``InvocationKind`` into a string label.
+
+    ``{"kind": "llm_call"}`` → ``"llm_call"``,
+    ``{"kind": "tool_call", "tool": "x"}`` → ``"tool_call:x"``,
+    ``{"kind": "other", "label": "y"}`` → ``"other:y"``. Plain strings
+    pass through unchanged.
+    """
+    if isinstance(kind, dict):
+        tag = str(kind.get("kind", ""))
+        if tag == "tool_call":
+            return f"tool_call:{kind.get('tool', '')}"
+        if tag == "other":
+            return f"other:{kind.get('label', '')}"
+        return tag
+    return "" if kind is None else str(kind)
+
+
 def _invocation_from_dict(d: dict) -> CapturedInvocation:
     return CapturedInvocation(
         idx=int(d.get("idx", 0)),
-        kind=str(d.get("kind", "")),
+        kind=_kind_label(d.get("kind")),
         span_id=str(d.get("span_id", "")),
         model=d.get("model"),
         prompt_name=d.get("prompt_name"),

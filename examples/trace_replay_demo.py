@@ -142,14 +142,15 @@ def main() -> int:
         user_input="Where will order #9910 ship to?",
     )
     print(f"agent reply: {answer}")
-    print(f"captured {len(client.sessions[trace_id])} invocations:")
-    for inv in client.sessions[trace_id]:
+    captured = TraceReplayer(client, trace_id).invocations
+    print(f"captured {len(captured)} invocations:")
+    for inv in captured:
         out = inv.output
         print(f"  idx={inv.idx}  kind={inv.kind:<22}  output={out}")
 
     bad_step = next(
         inv
-        for inv in client.sessions[trace_id]
+        for inv in captured
         if inv.kind.startswith("tool_call:")
     )
 
@@ -246,7 +247,7 @@ def main() -> int:
     # Summary
     # ------------------------------------------------------------------
     print("\n=== Summary ===")
-    original_final = client.sessions[trace_id][-1].output
+    original_final = captured[-1].output
     print(f"original final reply: {original_final}")
     print(f"replayed final reply: {final}")
     if final and "Berlin" in str(final) and "Boston" not in str(final):
