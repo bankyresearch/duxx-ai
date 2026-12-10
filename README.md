@@ -7,6 +7,7 @@
   <a href="https://pypi.org/project/duxx-ai/"><img src="https://img.shields.io/pypi/v/duxx-ai?color=d6336c&label=PyPI" alt="PyPI"></a>
   <a href="https://github.com/bankyresearch/duxx-ai/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License"></a>
   <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/Python-3.10%2B-green.svg" alt="Python"></a>
+  <a href="https://duxx-ai.readthedocs.io/"><img src="https://img.shields.io/badge/docs-readthedocs-blue.svg" alt="Documentation"></a>
 </p>
 
 ---
@@ -17,6 +18,8 @@ your agent runs in. The lower half is [**DuxxDB**](https://github.com/bankyresea
 a Rust engine that gives every agent persistent hybrid memory, agent
 observability, prompt versioning, eval runs, deterministic replay,
 and a cost ledger — all through one RESP-compatible daemon.
+
+**Documentation:** [duxx-ai.readthedocs.io](https://duxx-ai.readthedocs.io/) · DuxxDB docs: [duxxdb.readthedocs.io](https://duxxdb.readthedocs.io/)
 
 ```
    ┌─ duxx-ai (Python) ────────────────────────────────────────┐
