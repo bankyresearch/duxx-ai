@@ -6,7 +6,7 @@ they run on every CI pass.
 The single integration test is skipped unless ``DUXX_SERVER_URL`` is
 set and the ``redis`` extra is installed. Spin one up locally with::
 
-    docker run --rm -d -p 6379:6379 ghcr.io/bankyresearch/duxxdb:v0.1.1
+    docker run --rm -d -p 6379:6379 ghcr.io/bankyresearch/duxxdb:v0.5.0
     DUXX_SERVER_URL=redis://localhost:6379 pytest \\
         tests/observability/test_duxx_exporter.py -v
 """

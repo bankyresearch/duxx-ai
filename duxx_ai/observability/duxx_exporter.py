@@ -19,7 +19,7 @@ Install the optional dependency once::
 
 Then plug the exporter into the existing tracer wiring::
 
-    from duxx_ai.observability import Tracer
+    from duxx_ai import Tracer
     from duxx_ai.observability.duxx_exporter import DuxxExporter
 
     exporter = DuxxExporter(url="redis://:$TOKEN@localhost:6379")

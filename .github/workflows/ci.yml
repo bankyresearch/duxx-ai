@@ -48,9 +48,8 @@ jobs:
       - name: Install package + dev extras
         run: |
           python -m pip install --upgrade pip
-          # The duxxdb extra is the new memory backend introduced in
-          # v0.31; pin to >=0.1.1 because earlier wheels lacked the
-          # PyO3 bindings the tests exercise.
+          # The duxxdb extra installs the embedded DuxxDB wheel the
+          # DuxxBackend tests exercise.
           pip install -e ".[dev,duxxdb]"
 
       - name: Ruff (real-correctness rules)
@@ -62,6 +61,41 @@ jobs:
         run: |
           pytest --version
           pytest tests/ -q --maxfail=5
+
+  # --------------------------------------------------------------------------
+  # DuxxServerBackend and DuxxExporter against a real duxx-server, with the
+  # default (RESP3-negotiating) redis-py 8 client.
+  # --------------------------------------------------------------------------
+  duxx-server:
+    name: duxx-server integration (duxxdb ${{ matrix.duxxdb }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        duxxdb: ["v0.5.0"]
+    services:
+      duxxdb:
+        image: ghcr.io/bankyresearch/duxxdb:${{ matrix.duxxdb }}
+        ports:
+          - 6379:6379
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -e ".[dev,duxxdb-server]" "redis>=8"
+      - name: Wait for the server
+        run: |
+          for i in $(seq 1 30); do
+            python -c "import redis; redis.Redis(port=6379).ping()" && exit 0
+            sleep 1
+          done
+          exit 1
+      - name: Pytest
+        env:
+          DUXX_SERVER_URL: redis://localhost:6379/0
+        run: pytest -v tests/memory/test_duxx_server_backend.py tests/observability/test_duxx_exporter.py
 
   # --------------------------------------------------------------------------
   # Informational: full ruff statistics + mypy. Never fails the build; just

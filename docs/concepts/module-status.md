@@ -52,8 +52,9 @@ Beta at best.
 
 ## Known gaps found while writing these docs
 
-These are differences between older examples (including the README) and the
-code on this branch. The guides document the code.
+These are differences between older examples (including README examples
+from before 0.31.0, now corrected) and the code on this branch. The guides
+document the code.
 
 - Package-level imports: `duxx_ai.orchestration`, `duxx_ai.router`,
   `duxx_ai.governance` and `duxx_ai.observability` do not re-export their
@@ -68,10 +69,13 @@ code on this branch. The guides document the code.
 - `Crew.run()` takes a dict, not a string.
 - `AdaptiveRouter` takes `tiers=[ModelTier(...)]`; `route()` is synchronous
   and returns a decision, and `complete()` makes the call.
+- `GuardrailChain` takes guardrail objects (`PIIGuardrail()`, ...), not
+  dicts, and `RBACManager.assign_role()` needs a user added first with
+  `add_user(User(id=...))`.
+- Graph nodes need a `GraphState` handler and an entry point
+  (`set_entry_point()`); pass `node_type=NodeType.HUMAN`, not `"HUMAN"`.
 - Templates ignore the `llm_config` you pass to `create()` (see
   [Agent templates](../guides/templates.md)).
-- The `duxx-ai --version` flag prints `0.1.0`; `duxx-ai info` prints the real
-  version.
 
 ## Planned changes
 

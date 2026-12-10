@@ -56,6 +56,22 @@ from typing import Any, Callable
 logger = logging.getLogger(__name__)
 
 
+def _wire_kind(label: str) -> dict[str, str]:
+    """Encode an invocation kind the way ``duxx-server`` expects it.
+
+    DuxxDB's ``InvocationKind`` is an internally tagged enum, so
+    ``REPLAY.CAPTURE`` rejects a bare string. ``"llm_call"`` becomes
+    ``{"kind": "llm_call"}`` and ``"tool_call:<name>"`` becomes
+    ``{"kind": "tool_call", "tool": "<name>"}``. Replay decodes it
+    back to the same string label.
+    """
+    if label == "llm_call":
+        return {"kind": "llm_call"}
+    if label.startswith("tool_call:"):
+        return {"kind": "tool_call", "tool": label[len("tool_call:") :]}
+    return {"kind": "other", "label": label.removeprefix("other:")}
+
+
 class CapturingChat:
     """A chat callable that captures every invocation to DuxxDB.
 
@@ -161,7 +177,7 @@ class CapturingChat:
             # idx is auto-assigned by REPLAY.CAPTURE based on insertion order
             "idx": 0,
             "span_id": span_id,
-            "kind": kind,
+            "kind": _wire_kind(kind),
             "input": input_payload,
             "recorded_at_unix_ns": started,
         }
@@ -271,7 +287,7 @@ class CapturingTool:
         invocation: dict[str, Any] = {
             "idx": 0,
             "span_id": span_id,
-            "kind": f"tool_call:{self.tool_name}",
+            "kind": _wire_kind(f"tool_call:{self.tool_name}"),
             "input": input_payload,
             "recorded_at_unix_ns": started,
         }

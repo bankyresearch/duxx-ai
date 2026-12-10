@@ -209,8 +209,7 @@ Other details:
 
 - The `agent_id` (or `"default"`) is the DuxxDB key; recall is scoped to one
   key at a time.
-- `delete(id)` removes the local metadata and calls DuxxDB `forget()` when
-  the wheel provides it (duxxdb 0.1.2 does).
+- `delete(id)` removes the local metadata and calls DuxxDB `forget()`.
 - `stats()` returns `count` (entries known in this process), `recalls` and
   `rows` (rows in the DuxxDB store).
 
@@ -221,7 +220,7 @@ from duxx_ai import MemoryManager
 from duxx_ai.memory.storage import DuxxServerBackend
 
 backend = DuxxServerBackend(
-    "redis://:YOUR_TOKEN@localhost:6379/0?protocol=2",   # placeholder; rediss:// for TLS
+    "redis://:YOUR_TOKEN@localhost:6379/0",   # placeholder; rediss:// for TLS
     agent_id="alice",
     timeout=5.0,
 )

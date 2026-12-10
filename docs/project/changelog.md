@@ -10,17 +10,40 @@ uses `0.x` version numbers. Until 1.0:
 * Module maturity is tracked separately as Stable, Beta or Experimental;
   see [Module status](../concepts/module-status.md). Stable modules are
   the least likely to change.
-* Pin an exact version (`duxx-ai==0.30.0`) in production and read this
+* Pin an exact version (`duxx-ai==0.31.0`) in production and read this
   page before upgrading.
 
 The GitHub releases at
 [github.com/bankyresearch/duxx-ai/releases](https://github.com/bankyresearch/duxx-ai/releases)
 are the source for the entries below.
 
-## Unreleased: 0.31.0
+## Unreleased
 
-The `main` branch reports version 0.31.0, which is not yet on PyPI. It
-contains:
+On `main`, not yet released:
+
+* **The `duxxdb` extra now requires `duxxdb>=0.5.0,<0.6`** (was
+  `>=0.1.1,<0.2.0`). DuxxDB 0.5 scopes recall to the agent key, so
+  `DuxxBackend` no longer lets one `agent_id` recall another's memories.
+  Upgrading pulls in duxxdb 0.5.x.
+* `DuxxServerBackend` and `DuxxExporter` are tested with the default
+  redis-py 8 client against the duxx-server 0.5.0 image in CI. Other
+  commands need duxx-server 0.5.1 for a default redis-py 8 client (0.5.0
+  hangs on nil replies); with older servers keep `?protocol=2`.
+* **`duxx_ai.debug` works against a real duxx-server.** `CapturingChat`
+  and `CapturingTool` sent the invocation kind as a plain string, which
+  `REPLAY.CAPTURE` rejects, so nothing was captured (with
+  `drop_on_capture_error=True` only a warning was logged).
+  `TraceReplayer.diff()` read field names the server doesn't send, so its
+  steps were always empty. Both now use DuxxDB's format;
+  `CapturedInvocation.kind` still reports `"llm_call"` and
+  `"tool_call:<name>"`.
+* README examples fixed so each runs as written (none did: wrong imports,
+  keyword arguments and undefined names). A new test runs every README
+  Python block offline with a stubbed provider.
+
+## 0.31.0 (2026-12-10)
+
+Duxx Stack integration and documentation. It contains:
 
 * **Causal trace replay debugger** (`duxx_ai.debug`): `CapturingChat`
   records LLM calls to DuxxDB `REPLAY.*` and `TraceReplayer`

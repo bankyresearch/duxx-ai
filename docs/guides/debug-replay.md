@@ -37,7 +37,8 @@ takes a dict of arguments.
 import redis
 from duxx_ai.debug import CapturingChat, CapturingTool
 
-client = redis.Redis(host="localhost", port=6379, protocol=2, decode_responses=True)
+# With redis-py 8 and a duxx-server older than 0.5.1, also pass protocol=2.
+client = redis.Redis(host="localhost", port=6379, decode_responses=True)
 
 
 def my_llm(messages, model=None, temperature=None):
@@ -62,10 +63,13 @@ answer = chat([{"role": "system", "content": "SUMMARIZE"},
 Each call writes one `REPLAY.CAPTURE` row under `trace_id`, in call
 order:
 
-* chat calls are stored with `kind="llm_call"`, `input={"messages": [...]}`
-  and `output={"content": reply}`;
-* tool calls are stored with `kind="tool_call:<tool_name>"`,
+* chat calls are stored with `kind={"kind": "llm_call"}`,
+  `input={"messages": [...]}` and `output={"content": reply}`;
+* tool calls are stored with `kind={"kind": "tool_call", "tool": "<tool_name>"}`,
   `input={"args": {...}}` and `output={"value": result}`.
+
+When read back, `CapturedInvocation.kind` reports these as the strings
+`"llm_call"` and `"tool_call:<tool_name>"`.
 
 `CapturingChat` options:
 

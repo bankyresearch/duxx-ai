@@ -136,7 +136,7 @@ from duxx_ai import MemoryManager
 from duxx_ai.memory.storage import DuxxServerBackend
 from duxx_ai.observability.duxx_exporter import DuxxExporter
 
-DUXX_URL = os.environ["DUXX_SERVER_URL"]             # rediss://:<token>@duxx.internal:6379/0?protocol=2
+DUXX_URL = os.environ["DUXX_SERVER_URL"]             # rediss://:<token>@duxx.internal:6379/0
 
 memory_backend = DuxxServerBackend(DUXX_URL)          # one per worker process
 EXPORTERS = [DuxxExporter(DUXX_URL, drop_on_error=True)]
