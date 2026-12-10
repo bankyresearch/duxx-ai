@@ -25,9 +25,8 @@ connected to a running `duxx-server` daemon.
 | A chat function | Produces the agent's replies (and, by default, judges them) | Any callable `(messages: list[dict]) -> str` |
 
 The `[duxxdb]` extra (the embedded wheel) is not used by this module.
-The embedded wheel has no `execute_command` method, and the version the
-extra installs (`duxxdb>=0.1.1,<0.2.0`) has no prompt or eval
-registries at all.
+The embedded wheel has no `execute_command` method; prompts and evals
+live on the server.
 
 ### Exactly which DuxxDB commands are used
 
@@ -101,10 +100,10 @@ A version tagged `prod` must exist before the first `run()`; otherwise
 ```python
 import redis
 
-client = redis.Redis(host="localhost", port=6379, protocol=2, decode_responses=True)
+client = redis.Redis(host="localhost", port=6379, decode_responses=True)
 # If the server was started with a token:
 # client = redis.Redis(host="localhost", port=6379, password="<token>",
-#                      protocol=2, decode_responses=True)
+#                      decode_responses=True)
 
 v1 = int(client.execute_command(
     "PROMPT.PUT", "refund_classifier",
@@ -186,6 +185,13 @@ is logged.
 | `score_threshold` | `0.5` | Passed to `EVAL.CLUSTER_FAILURES`: rows below this are failures. |
 | `sim_threshold` | `0.8` | Passed to `EVAL.CLUSTER_FAILURES`: similarity needed to join a cluster. |
 | `max_clusters` | `5` | Passed to `EVAL.CLUSTER_FAILURES`. Only the first (largest) cluster is used. |
+
+!!! warning "Failure clustering on duxx-server 0.5.0 and earlier"
+    Up to duxx-server 0.5.0, `EVAL.CLUSTER_FAILURES` compared `sim_threshold`
+    with the cosine distance instead of the similarity. With the default 0.8
+    it grouped unrelated failures and kept near-identical ones apart, so the
+    candidate prompt was drafted from a mixed bag of failures. DuxxDB 0.5.1
+    fixes this; no change is needed on the Duxx AI side.
 
 The pass rate used for promotion counts rows with score ≥ 0.5. That
 cut-off is fixed in the code and does not follow `score_threshold`.

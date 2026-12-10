@@ -14,13 +14,12 @@ to give it the API keys your model provider needs.
 
 | Source | Version | Notes |
 |---|---|---|
-| PyPI (`pip install duxx-ai`) | 0.30.0 | Latest published release. |
-| GitHub `main` | 0.31.0 | What this documentation describes. |
+| PyPI (`pip install duxx-ai`) | 0.31.0 | Latest published release. |
+| GitHub `main` | 0.31.0 plus unreleased fixes | What this documentation describes; see the [Changelog](../project/changelog.md). |
 
 Version 0.31.0 added the pluggable memory backends
 (`InProcessBackend`, `DuxxBackend`, `DuxxServerBackend`) and the
-`DuxxExporter` trace exporter. Until 0.31.0 is published, install from
-GitHub if you need them (see [Install from source](#install-from-source)).
+`DuxxExporter` trace exporter.
 
 ## Install from PyPI
 
@@ -42,7 +41,7 @@ shell does not expand the brackets.
 
 | Extra | Installs | Use it for |
 |---|---|---|
-| `duxxdb` | `duxxdb>=0.1.1,<0.2.0` | Embedded DuxxDB memory backend (`DuxxBackend`). See [Using DuxxDB](../guides/duxxdb.md). |
+| `duxxdb` | `duxxdb>=0.5.0,<0.6` | Embedded DuxxDB memory backend (`DuxxBackend`). See [Using DuxxDB](../guides/duxxdb.md). |
 | `duxxdb-server` | `redis>=5.0` | Remote `duxx-server` memory backend (`DuxxServerBackend`), `DuxxExporter`, and the self-improving and replay modules that talk RESP. |
 | `tools` | `yfinance>=0.2`, `pdfplumber>=0.10` | Live market data and PDF reading in the built-in tools. See [Tools](../guides/tools.md). |
 | `finetune` | `torch`, `transformers`, `peft`, `trl`, `datasets`, `bitsandbytes`, `accelerate` | Fine-tuning pipelines. Large download; GPU recommended. See [Fine-tuning](../guides/fine-tuning.md). |
@@ -56,12 +55,12 @@ pip install "duxx-ai[duxxdb,duxxdb-server,tools]"
 pip install "duxx-ai[all]"
 ```
 
-!!! warning "The `duxxdb` extra pins an old DuxxDB wheel"
-    `duxx-ai[duxxdb]` requires `duxxdb>=0.1.1,<0.2.0`, so pip installs
-    duxxdb 0.1.2 even though DuxxDB itself is at 0.4.3. The embedded backend
-    works with 0.1.2 (vector + keyword recall, persistence, row caps). Newer
-    DuxxDB features are reached through a `duxx-server` daemon instead. Details
-    in [Using DuxxDB](../guides/duxxdb.md#version-compatibility).
+!!! note "The `duxxdb` extra needs DuxxDB 0.5"
+    `duxx-ai[duxxdb]` requires `duxxdb>=0.5.0,<0.6`. DuxxDB 0.5 scopes recall
+    to the agent key, so one agent never recalls another agent's memories.
+    Duxx AI 0.31.0 and earlier pinned `duxxdb<0.2.0`, which installed
+    duxxdb 0.1.2 without that isolation. Details in
+    [Using DuxxDB](../guides/duxxdb.md#version-compatibility).
 
 Some features need packages that no extra installs:
 

@@ -72,4 +72,19 @@ def test_underlying_client_is_exposed() -> None:
     backend = DuxxServerBackend(_server_url(), dim=32, agent_id="pytest-raw")
     assert backend.client is not None
     pong = backend.client.execute_command("PING")
-    assert pong in ("PONG", b"PONG")
+    # redis-py maps the PING reply to True.
+    assert pong in (True, "PONG", b"PONG")
+
+
+def test_recall_is_scoped_to_agent_id() -> None:
+    """duxx-server >= 0.5 scopes RECALL to the key the memory was stored under."""
+    import uuid
+
+    from duxx_ai.memory.storage.duxx_server import DuxxServerBackend
+
+    backend = DuxxServerBackend(_server_url(), dim=32, agent_id="unused")
+    alice, bob = f"alice-{uuid.uuid4().hex}", f"bob-{uuid.uuid4().hex}"
+    backend.store(MemoryEntry(content="alice's locker code", memory_type="episodic", agent_id=alice))
+    backend.store(MemoryEntry(content="bob's locker code", memory_type="episodic", agent_id=bob))
+    hits = backend.recall("locker code", agent_id=alice, k=10)
+    assert [h.content for h in hits] == ["alice's locker code"]

@@ -62,10 +62,11 @@ reference is in the DuxxDB docs.
 | Several workers sharing memory and traces | Run `duxx-server`, `pip install "duxx-ai[duxxdb-server]"`, use `DuxxServerBackend` and `DuxxExporter`. |
 | Prompt versioning, continuous evaluation, replay | A `duxx-server` daemon plus `self_improving` / `debug`. |
 
-!!! warning "Version gap in the embedded backend"
-    The `duxxdb` extra installs duxxdb 0.1.x (currently 0.1.2), while DuxxDB
-    is at 0.4.3. Server-side features are not affected by this pin because
-    the server backends only need `redis`. See
+!!! note "DuxxDB versions"
+    The `duxxdb` extra installs duxxdb 0.5.x, which scopes recall to the
+    agent key. The server backends only need `redis`; run duxx-server 0.5.0
+    or later so that recall is scoped per agent and redis-py 8 connects
+    without extra settings. See
     [Using DuxxDB](../guides/duxxdb.md#version-compatibility).
 
 ## A minimal end-to-end example
@@ -92,7 +93,7 @@ from duxx_ai import MemoryManager, Tracer
 from duxx_ai.memory.storage import DuxxServerBackend
 from duxx_ai.observability.duxx_exporter import DuxxExporter
 
-url = "redis://:YOUR_TOKEN@localhost:6379/0?protocol=2"   # placeholder token
+url = "redis://:YOUR_TOKEN@localhost:6379/0"   # placeholder token
 memory = MemoryManager(backend=DuxxServerBackend(url), agent_id="alice")
 tracer = Tracer(exporters=[DuxxExporter(url, thread_id="session-42")])
 ```

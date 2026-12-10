@@ -37,7 +37,7 @@ takes a dict of arguments.
 import redis
 from duxx_ai.debug import CapturingChat, CapturingTool
 
-client = redis.Redis(host="localhost", port=6379, protocol=2, decode_responses=True)
+client = redis.Redis(host="localhost", port=6379, decode_responses=True)
 
 
 def my_llm(messages, model=None, temperature=None):

@@ -8,26 +8,28 @@ with the versions pinned today. For the big picture, read
 
 ## Version compatibility
 
-| Package | Pinned by Duxx AI 0.31.0 | Installed today | DuxxDB latest |
-|---|---|---|---|
-| `duxxdb` (embedded wheel), via `duxx-ai[duxxdb]` | `>=0.1.1,<0.2.0` | 0.1.2 | 0.4.3 |
-| `redis` (client for `duxx-server`), via `duxx-ai[duxxdb-server]` | `>=5.0` | latest redis-py | not applicable |
+| Package | Pinned by Duxx AI | Tested with |
+|---|---|---|
+| `duxxdb` (embedded wheel), via `duxx-ai[duxxdb]` | `>=0.5.0,<0.6` | 0.5.0 |
+| `redis` (client for `duxx-server`), via `duxx-ai[duxxdb-server]` | `>=5.0` | redis-py 8.2 against duxx-server 0.5.0 |
+
+Duxx AI 0.31.0 and earlier pinned `duxxdb>=0.1.1,<0.2.0`. That pin kept
+pip on duxxdb 0.1.x, whose recall ignored the agent key.
 
 What this means:
 
-- **Embedded backend (`DuxxBackend`)**: works with duxxdb 0.1.2. It uses
-  `MemoryStore` (`remember`, `recall`, `open_at`, `set_max_rows`, `forget`),
-  all present in 0.1.2 and covered by 6 passing tests. Features added to the
-  DuxxDB wheel after 0.1.x are not used, and Duxx AI has not been tested with
-  duxxdb 0.2 or later. Because of the upper bound, pip will not install a
-  newer wheel next to `duxx-ai[duxxdb]`.
+- **Embedded backend (`DuxxBackend`)**: uses `MemoryStore` (`remember`,
+  `recall`, `open_at`, `set_max_rows`, `forget`) and is tested against
+  duxxdb 0.5.0, including per-agent isolation. The 0.5 floor is what
+  scopes recall to one `agent_id`.
 - **Server backends (`DuxxServerBackend`, `DuxxExporter`, `self_improving`,
   `debug`)**: depend only on `redis`, so they talk to whatever `duxx-server`
   version you run. They use the commands listed below; check that your
   server supports them in the
   [RESP surface reference](https://duxxdb.readthedocs.io/en/latest/surfaces/resp/).
-  The server tests in this repository are skipped unless `DUXX_SERVER_URL`
-  points at a running server, so this path was not exercised for these docs.
+  CI runs the `DuxxServerBackend` and `DuxxExporter` tests against the
+  `ghcr.io/bankyresearch/duxxdb:v0.5.0` image with redis-py 8. Locally they
+  run when `DUXX_SERVER_URL` points at a server.
 
 ## Embedded DuxxDB memory
 
@@ -80,14 +82,14 @@ import os
 from duxx_ai import MemoryManager
 from duxx_ai.memory.storage import DuxxServerBackend
 
-url = os.environ["DUXX_SERVER_URL"]   # e.g. redis://:<token>@duxx-host:6379/0?protocol=2  or rediss://... for TLS
+url = os.environ["DUXX_SERVER_URL"]   # e.g. redis://:<token>@duxx-host:6379/0  or rediss://... for TLS
 memory = MemoryManager(backend=DuxxServerBackend(url, agent_id="alice"), agent_id="alice")
 memory.remember("Customer prefers email")
 print([e.content for e in memory.recall("contact preference", k=3)])
 ```
 
-!!! warning "Add `?protocol=2` with redis-py 8"
-    DuxxDB speaks RESP2 only. redis-py 8 negotiates RESP3 by default, and the connection then fails with `ConnectionError: Could not reach duxx-server at ...: 'list' object has no attribute 'get'`. Append `/0?protocol=2` to the URL, for example `redis://:TOKEN@localhost:6379/0?protocol=2`, or pass `protocol=2` when you build a `redis.Redis` client yourself. Checked with redis-py 8.2.0 against duxx-server 0.4.3.
+!!! note "redis-py 8 and duxx-server 0.4.x"
+    duxx-server 0.5.0 and later answer redis-py 8's `HELLO 3` handshake, so the default client works. Against a 0.4.x server, redis-py 8 fails with `ConnectionError: Could not reach duxx-server at ...: 'list' object has no attribute 'get'`; append `/0?protocol=2` to the URL, or pass `protocol=2` when you build a `redis.Redis` client yourself.
 
 
 | Duxx AI call | RESP command sent |
@@ -106,7 +108,12 @@ Limits on this branch:
 - `delete()` only forgets client-side metadata; there is no row delete
   command. Rely on the server's eviction settings.
 - Calls are blocking (synchronous redis-py).
-- `agent_id` doesn't isolate agents on the server. It's sent as the DuxxDB memory key, and DuxxDB's `RECALL` searches every key, so agents sharing one server can recall each other's memories. Use one server per agent or tenant where that matters. See [Memory](https://duxxdb.readthedocs.io/en/latest/primitives/memory/) in the DuxxDB docs.
+- `agent_id` is sent as the DuxxDB memory key, and duxx-server 0.5.0 and
+  later scope `RECALL` to that key, so agents sharing a server do not recall
+  each other's memories. duxx-server 0.4.x and earlier searched every key;
+  upgrade the server, or run one server per agent or tenant. See
+  [Memory](https://duxxdb.readthedocs.io/en/latest/primitives/memory/) in
+  the DuxxDB docs.
 
 The authentication token is the password part of the URL. Keep it in an
 environment variable or secret store, never in code.
@@ -180,7 +187,7 @@ in the [RESP surface reference](https://duxxdb.readthedocs.io/en/latest/surfaces
 |---|---|
 | `ImportError: DuxxBackend requires the 'duxxdb' package` | `pip install "duxx-ai[duxxdb]"`. |
 | `ImportError: ... requires the 'redis' package` | `pip install "duxx-ai[duxxdb-server]"`. |
-| `ConnectionError: ... 'list' object has no attribute 'get'` | redis-py 8 tried RESP3. Add `/0?protocol=2` to the URL. |
+| `ConnectionError: ... 'list' object has no attribute 'get'` | redis-py 8 against a duxx-server 0.4.x, which doesn't answer `HELLO 3`. Upgrade the server to 0.5.0, or add `/0?protocol=2` to the URL. |
 | `ConnectionError: Could not reach duxx-server at ...` | Server not running, wrong host/port, TLS mismatch (`redis://` vs `rediss://`) or wrong token. |
 | `ValueError: embedding has dim ...` | Your embedder's output length differs from `dim`. |
 | Recalled entries have the wrong `memory_type` after restart | Expected: tier metadata is not persisted (see above). |

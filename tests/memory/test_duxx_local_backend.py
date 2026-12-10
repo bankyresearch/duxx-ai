@@ -74,9 +74,8 @@ def test_persistent_storage_survives_close_and_reopen() -> None:
     the same dir from a fresh backend instance and confirm the row
     survives.
 
-    Requires ``duxxdb>=0.1.1`` (added the ``open_at`` PyO3 binding).
-    Older wheels skip with a clear upgrade hint; the pyproject extra
-    pins ``>=0.1.0,<0.2.0`` to keep the install surface forgiving.
+    Requires ``duxxdb>=0.1.1`` (added the ``open_at`` PyO3 binding);
+    older wheels skip with an upgrade hint.
     """
 
     import duxxdb  # type: ignore[import-not-found]
@@ -110,6 +109,9 @@ def test_persistent_storage_survives_close_and_reopen() -> None:
         )
         assert len(hits) >= 1
         assert "persistent" in hits[0].content.lower()
+        # Close the store before the directory is removed: a store dropped
+        # after its directory is gone cannot save its index.
+        del b2
 
 
 def test_dim_mismatch_raises_value_error() -> None:
@@ -151,3 +153,23 @@ def test_stats_exposes_count() -> None:
     )
     s = backend.stats()
     assert s["count"] == 2
+
+
+def test_recall_is_scoped_to_agent_id() -> None:
+    """With duxxdb >= 0.5, one agent never recalls another agent's memories."""
+
+    import duxxdb  # type: ignore[import-not-found]
+
+    from duxx_ai.memory.storage.duxx_local import DuxxBackend
+
+    if tuple(int(p) for p in duxxdb.__version__.split(".")[:2]) < (0, 5):
+        pytest.skip("duxxdb < 0.5 ignores the key on recall")
+
+    backend = DuxxBackend(dim=4)
+    backend.store(MemoryEntry(content="alice likes tea", memory_type="episodic",
+                              agent_id="alice", embedding=[1.0, 0.0, 0.0, 0.0]))
+    backend.store(MemoryEntry(content="bob likes tea", memory_type="episodic",
+                              agent_id="bob", embedding=[1.0, 0.0, 0.0, 0.0]))
+    hits = backend.recall("tea", agent_id="alice",
+                          query_embedding=[1.0, 0.0, 0.0, 0.0], k=10)
+    assert [h.content for h in hits] == ["alice likes tea"]

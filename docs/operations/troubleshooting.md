@@ -24,12 +24,11 @@ packages)
 :   `pip install boto3`.
 
 **`DuxxBackend`, `DuxxExporter` or `InProcessBackend` not found after `pip install duxx-ai`**
-:   They were added in 0.31.0; PyPI has 0.30.0. Install from GitHub (see
-    [Installation](../getting-started/installation.md#install-from-source)).
+:   They were added in 0.31.0. Upgrade with `pip install -U duxx-ai`.
 
 **pip refuses to install a newer `duxxdb` with `duxx-ai[duxxdb]`**
-:   The extra pins `duxxdb<0.2.0`. See
-    [Using DuxxDB](../guides/duxxdb.md#version-compatibility).
+:   The extra pins `duxxdb>=0.5.0,<0.6` (0.31.0 and earlier pinned
+    `<0.2.0`). See [Using DuxxDB](../guides/duxxdb.md#version-compatibility).
 
 ## Model calls
 
@@ -129,8 +128,9 @@ packages)
 ## DuxxDB server
 
 **`ConnectionError: ... 'list' object has no attribute 'get'`**
-:   redis-py 8 negotiated RESP3, which DuxxDB doesn't speak. Add
-    `/0?protocol=2` to the URL, or pass `protocol=2` to `redis.Redis`.
+:   redis-py 8 against a duxx-server 0.4.x, which doesn't answer the
+    `HELLO 3` handshake. Upgrade the server to 0.5.0 or later, or add
+    `/0?protocol=2` to the URL (or pass `protocol=2` to `redis.Redis`).
 
 **`ConnectionError: Could not reach duxx-server at ...`**
 :   Check the server is running, the host and port, `redis://` versus
